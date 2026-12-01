@@ -115,4 +115,5 @@ node -e "import('./index.js').then(m => console.log(Object.keys(m)))"
 - `npm test`：12 个用例全部通过。
 - `node --check index.js`：通过。
 - 本仓库 `dsh_docs/`：已通过 `dsh_docs_update` 的结构校验。
+- 已在本地 profile 安装 1.2.0 并手工验证 `dsh_docs_notice`：自动检测到 DSH `0.2.2-rc.5`，从 GitHub 规范源读到 1 条记录并写入 `status=current`；传入 `version=0.2.2-rc.4` 时该记录被过滤，传入 `version=0.2.3` 时标记为 `verify`。
 - 未在自动化测试中安装或修改真实 DSH profile；bundle 的实际安装需通过 `plugin_manager install_bundle` 单独完成。
