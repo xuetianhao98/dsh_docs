@@ -1,0 +1,9 @@
+# NOTICE — DeepSeek Harness 问题与约束
+# 本文件是 DSH 问题的规范源，经维护者核实后合入；请通过 GitHub issue 提交问题：
+# https://github.com/xuetianhao98/dsh_docs/issues
+# 只记录严重影响使用体验的问题（DSH 无法启动、无法正常工作或同等严重），细节问题不要提交。
+# 格式：每条问题一行，字段用 " | " 分隔，键与值用 "=" 连接；值中的 "|"、反斜杠与换行需转义。
+# version：发现该问题时的 DSH 版本；title：短标识；description：现象与规避方式。
+# 各项目的本地 NOTICE 由 dsh_docs_notice 按 DSH 版本生成：高版本过滤、当前版本 status=current、低版本 status=verify。
+#
+version=0.2.2-rc.5 | title=credential-name-charset | description=credential names 只允许小写字母、数字和横线；使用下划线等其它字符会导致 DSH 无法启动，插件开发时须使用合法名称

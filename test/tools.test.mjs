@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +12,7 @@ function createFs() {
   return {
     async resolve(path, options = {}) {
       const base = options.cwd ?? process.cwd();
-      const targetKey = join(base, path);
+      const targetKey = isAbsolute(path) ? path : join(base, path);
       return { targetKey, displayPath: targetKey };
     },
     processPath(target) {
@@ -60,7 +60,7 @@ function createFs() {
   };
 }
 
-function setup(cwd) {
+function setup(cwd, extra = {}) {
   const registered = new Map();
   const ctx = {
     fs: createFs(),
@@ -72,6 +72,7 @@ function setup(cwd) {
         return () => {};
       },
     },
+    ...extra,
   };
   apply(ctx);
   return registered;
@@ -108,13 +109,19 @@ test('dsh_docs_init creates the fixed DSHD.md and skeleton files once', async ()
   assert.deepEqual([...first.created].sort(), [
     'dsh_docs/DSHD.md',
     'dsh_docs/INDEX.md',
+    'dsh_docs/NOTICE',
     'dsh_docs/OVERVIEW.md',
   ]);
   assert.deepEqual(first.skipped, []);
-  assert.match(await read(join(directory, 'dsh_docs/DSHD.md')), /插件版本：1\.1\.0/);
+  assert.match(await read(join(directory, 'dsh_docs/DSHD.md')), /插件版本：1\.2\.0/);
+  assert.match(await read(join(directory, 'dsh_docs/NOTICE')), /本文件由 dsh_docs_notice/);
 
   const second = await invoke(init);
-  assert.deepEqual([...second.skipped].sort(), ['dsh_docs/INDEX.md', 'dsh_docs/OVERVIEW.md']);
+  assert.deepEqual([...second.skipped].sort(), [
+    'dsh_docs/INDEX.md',
+    'dsh_docs/NOTICE',
+    'dsh_docs/OVERVIEW.md',
+  ]);
   assert.deepEqual(second.created, ['dsh_docs/DSHD.md']);
 });
 
@@ -262,6 +269,129 @@ test('dsh_docs_update accepts a well-formed tree and honours directory', async (
   assert.equal(result.projectRoot, join(directory, 'project'));
   assert.ok(result.documents.includes('project/dsh_docs/module/tools.md'));
   assert.ok(result.workOrder.some((step) => step.includes('code is the source of truth')));
+});
+
+async function writeNoticeSource(directory) {
+  const path = join(directory, 'canonical-notice');
+  await writeFile(
+    path,
+    [
+      '# canonical source',
+      'version=0.2.3 | title=newer | description=Only affects a newer DSH.',
+      'version=0.2.2 | title=release | description=Fixed in the 0.2.2 release.',
+      'version=0.2.2-rc.6 | title=higher-rc | description=Only affects a newer release candidate.',
+      'version=0.2.2-rc.5 | title=current | description=Applies to the current release candidate.',
+      'version=0.2.2-rc.4 | title=older-rc | description=Recorded before the current release candidate.',
+      'version=0.2.1 | title=older | description=Recorded two versions ago.',
+      'this line is malformed',
+    ].join('\n'),
+    'utf8',
+  );
+  return path;
+}
+
+test('dsh_docs_notice filters by version and marks older records for verification', async () => {
+  const directory = await makeProject();
+  const tools = setup(directory);
+  await invoke(tools.get('dsh_docs_init'));
+  const source = await writeNoticeSource(directory);
+
+  const result = await invoke(tools.get('dsh_docs_notice'), {
+    source,
+    version: '0.2.2-rc.5',
+  });
+
+  assert.equal(result.written, true);
+  assert.equal(result.dshVersion, '0.2.2-rc.5');
+  assert.deepEqual(
+    result.entries.map((entry) => [entry.version, entry.status]),
+    [
+      ['0.2.2-rc.5', 'current'],
+      ['0.2.2-rc.4', 'verify'],
+      ['0.2.1', 'verify'],
+    ],
+  );
+  assert.deepEqual(
+    result.filtered.map((entry) => entry.version),
+    ['0.2.3', '0.2.2', '0.2.2-rc.6'],
+  );
+  assert.deepEqual(result.counts, { total: 6, kept: 3, filtered: 3, invalid: 1 });
+  assert.ok(result.issues.some((issue) => issue.code === 'NOTICE_LINE_INVALID'));
+  assert.ok(result.workOrder.some((step) => step.includes('status=verify')));
+
+  const local = await read(join(directory, 'dsh_docs/NOTICE'));
+  assert.match(local, /# 本地 DSH 版本：0\.2\.2-rc\.5/);
+  assert.match(local, /version=0\.2\.2-rc\.5 \| status=current \| title=current/);
+  assert.match(local, /version=0\.2\.2-rc\.4 \| status=verify/);
+  assert.ok(!local.includes('title=newer'));
+  assert.ok(!local.includes('this line is malformed'));
+});
+
+test('dsh_docs_notice detects the running DSH version from profileContext', async () => {
+  const directory = await makeProject();
+  const installDirectory = join(directory, 'install');
+  await mkdir(installDirectory);
+  await writeFile(
+    join(installDirectory, 'package.json'),
+    JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.2.2-rc.5' }),
+    'utf8',
+  );
+  const tools = setup(directory, {
+    get(name) {
+      return name === 'profileContext'
+        ? { installAnchor: join(installDirectory, 'package.json') }
+        : undefined;
+    },
+  });
+  await invoke(tools.get('dsh_docs_init'));
+  const source = await writeNoticeSource(directory);
+
+  const result = await invoke(tools.get('dsh_docs_notice'), { source });
+  assert.equal(result.dshVersion, '0.2.2-rc.5');
+  assert.equal(result.counts.kept, 3);
+});
+
+test('dsh_docs_notice refuses to overwrite the canonical source unless asked', async () => {
+  const directory = await makeProject();
+  const tools = setup(directory);
+  await invoke(tools.get('dsh_docs_init'));
+  const source = await writeNoticeSource(directory);
+  const noticePath = join(directory, 'dsh_docs/NOTICE');
+  await writeFile(
+    noticePath,
+    ['# 本文件是 DSH 问题的规范源', 'version=0.2.2-rc.5 | title=current | description=kept.'].join('\n'),
+    'utf8',
+  );
+
+  await assert.rejects(
+    invoke(tools.get('dsh_docs_notice'), { source, version: '0.2.2-rc.5' }),
+    /canonical GitHub source/,
+  );
+  await invoke(tools.get('dsh_docs_notice'), {
+    source,
+    version: '0.2.2-rc.5',
+    overwrite: true,
+  });
+  const rewritten = await read(noticePath);
+  assert.match(rewritten, /本文件由 dsh_docs_notice/);
+  assert.ok(!rewritten.includes('# 本文件是 DSH 问题的规范源'));
+});
+
+test('dsh_docs_update reports malformed NOTICE records', async () => {
+  const directory = await makeProject();
+  const tools = setup(directory);
+  await invoke(tools.get('dsh_docs_init'));
+  await writeFile(
+    join(directory, 'dsh_docs/NOTICE'),
+    ['# NOTICE', 'not a record'].join('\n'),
+    'utf8',
+  );
+
+  const result = await invoke(tools.get('dsh_docs_update'));
+  assert.equal(result.status, 'update_required');
+  const issue = result.issues.find((item) => item.code === 'NOTICE_LINE_INVALID');
+  assert.ok(issue);
+  assert.match(issue.path, /dsh_docs\/NOTICE$/);
 });
 
 test('the repository dsh_docs passes structural validation', async () => {

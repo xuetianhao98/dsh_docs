@@ -2,14 +2,20 @@
  * DeepSeek Harness Docs
  *
  * 在项目中创建并维护专属的 dsh_docs 文档目录，向 DeepSeek Harness（DSH）
- * 注入该文档规范，并提供 dsh_docs_init 与 dsh_docs_update 两个工具：
+ * 注入该文档规范，并提供 dsh_docs_init、dsh_docs_update 与 dsh_docs_notice 三个工具：
  * - dsh_docs_init：一键生成文档骨架。
  * - dsh_docs_update：校验文档结构并生成更新工作单，由 DSH 以代码为准修正文档。
+ * - dsh_docs_notice：按本地 DSH 版本转换 GitHub 上的 NOTICE 问题记录。
  */
 
 import { dirname, join, normalize } from 'node:path';
 
-const PLUGIN_VERSION = '1.1.0';
+const PLUGIN_VERSION = '1.2.0';
+
+/** Canonical NOTICE data and the feedback channel recorded in the fixed documents. */
+const NOTICE_SOURCE_URL =
+  'https://raw.githubusercontent.com/xuetianhao98/dsh_docs/main/dsh_docs/NOTICE';
+const NOTICE_ISSUE_URL = 'https://github.com/xuetianhao98/dsh_docs/issues';
 
 const DSHD_TEMPLATE = `# DSHD — DeepSeek Harness Docs
 
@@ -25,6 +31,7 @@ const DSHD_TEMPLATE = `# DSHD — DeepSeek Harness Docs
 - **DSHD.md** —— 本文件，说明 dsh_docs 的使用方法并记录插件版本。
 - **OVERVIEW.md**（概述文档）—— 项目的总体介绍。
 - **INDEX.md**（索引文档）—— 各模块到细分目录的查找索引。
+- **NOTICE** —— 与 DSH 版本相关的严重问题与约束（非 Markdown，由工具生成）。
 - 若干细分文档目录 —— 按项目模块划分的详细文档。
 
 ## 如何使用本目录
@@ -34,7 +41,7 @@ const DSHD_TEMPLATE = `# DSHD — DeepSeek Harness Docs
 当项目尚未建立 dsh_docs，或需要从零重建时，按以下流程执行：
 
 1. 正常浏览、阅读项目已有的代码与文档（README、配置、目录结构等）。
-2. 依据“概述文档”“索引文档”“细分文档”的编写规则，在 **dsh_docs/** 下创建 **DSHD.md**、**OVERVIEW.md**、**INDEX.md** 以及对应的细分文档目录与文档。
+2. 依据“概述文档”“索引文档”“细分文档”的编写规则，在 **dsh_docs/** 下创建 **DSHD.md**、**OVERVIEW.md**、**INDEX.md**、**NOTICE** 以及对应的细分文档目录与文档。
 
 ### 二、参考已有的 DSH 文档
 
@@ -42,8 +49,9 @@ const DSHD_TEMPLATE = `# DSHD — DeepSeek Harness Docs
 
 1. 先阅读 **OVERVIEW.md**（概述文档），建立对项目的整体认识。
 2. 再阅读 **INDEX.md**（索引文档），定位到需要了解的模块对应的细分目录。
-3. 按需读取各个细分目录下的文档。
-4. 最后再阅读代码，与文档内容交叉验证后执行任务。
+3. 阅读 **NOTICE**，了解当前 DSH 版本下已知的严重问题与约束。
+4. 按需读取各个细分目录下的文档。
+5. 最后再阅读代码，与文档内容交叉验证后执行任务。
 
 ### 三、持续维护
 
@@ -51,7 +59,24 @@ const DSHD_TEMPLATE = `# DSHD — DeepSeek Harness Docs
 
 ## 给 DSH 的建议
 
-DSH 在收到任务后，应先从 dsh_docs 文档着手（概述 → 索引 → 细分文档），而不是直接阅读代码。这能显著减少理解成本与出错概率。
+DSH 在收到任务后，应先从 dsh_docs 文档着手（概述 → 索引 → NOTICE → 细分文档），而不是直接阅读代码。这能显著减少理解成本与出错概率。
+
+## DSH 问题与约束（NOTICE）
+
+**NOTICE** 与 DSHD.md、OVERVIEW.md、INDEX.md 同级，记录与 DeepSeek Harness（DSH）本身相关、且会严重影响使用体验的问题与约束（例如 DSH 无法启动、无法正常工作）。它不使用 Markdown：由 **dsh_docs_notice** 工具根据本地 DSH 版本，从 GitHub 规范源生成到 **dsh_docs/NOTICE**；不要手工编辑。
+
+格式：每条问题一行，字段之间用 \` | \` 分隔，键与值用 \`=\` 连接：
+
+\`\`\`text
+version=<DSH 版本> | status=<current|verify> | title=<短标识> | description=<一句话描述与规避方式>
+\`\`\`
+
+- \`version\`：发现该问题时的 DSH 版本。
+- \`status=current\`：问题适用于当前版本，开发时必须遵守对应约束。
+- \`status=verify\`：记录自更低版本，可能已被新版本修复；需先在当前版本验证是否仍存在，再决定是否遵守。
+- 高版本的问题在生成本地 NOTICE 时会被过滤掉。
+
+发现与 DSH 本身有关的严重问题时，请通过 GitHub issue 反馈：<${NOTICE_ISSUE_URL}>。只有严重影响使用体验的问题（DSH 无法启动、无法正常工作或同等严重）才会被记录，细节问题不要提交；维护者核实后会合入规范源，再同步到各项目的 NOTICE。
 
 ## 概述文档（OVERVIEW.md）编写规则
 
@@ -83,6 +108,7 @@ dsh_docs 目录内固定包含：
 - **DSHD.md** —— 与具体项目无关的使用说明文档（内容固定，见下文模板）。
 - **OVERVIEW.md** —— 概述文档。
 - **INDEX.md** —— 索引文档。
+- **NOTICE** —— 与 DSH 版本相关的严重问题与约束（非 Markdown，由 dsh_docs_notice 生成）。
 - 若干细分文档目录 —— 按项目模块划分的详细文档。
 
 ## 二、DSHD.md 的固定内容（创建 dsh_docs 时原样写入）
@@ -98,7 +124,22 @@ ${DSHD_TEMPLATE}
 
 ## 四、手动校验与更新（dsh_docs_update）
 
-当用户要求“更新/校验 dsh_docs”时，调用 **dsh_docs_update** 工具。工具会返回当前文档清单、结构问题与更新工作单；随后必须以代码为唯一事实来源，逐份核对文档，修改其中不准确、过时或不完整的内容（不能只修结构问题），只修改 dsh_docs 中的文档而不得为迁就文档改动代码，再次调用工具确认结构状态为 \`ok\`，并向用户报告哪些文档被修改、哪些已准确。该工具只做校验与工作单生成，不修改文件。`;
+当用户要求“更新/校验 dsh_docs”时，调用 **dsh_docs_update** 工具。工具会返回当前文档清单、结构问题与更新工作单；随后必须以代码为唯一事实来源，逐份核对文档，修改其中不准确、过时或不完整的内容（不能只修结构问题），只修改 dsh_docs 中的文档而不得为迁就文档改动代码，再次调用工具确认结构状态为 \`ok\`，并向用户报告哪些文档被修改、哪些已准确。该工具只做校验与工作单生成，不修改文件。
+
+## 五、DSH 问题与约束（dsh_docs_notice）
+
+**NOTICE** 与 DSHD.md、OVERVIEW.md、INDEX.md 同级，记录与 DSH 本身相关、且会严重影响使用体验的问题与约束（例如 DSH 无法启动、无法正常工作）。它不使用 Markdown，每条问题一行，格式为：
+
+\`\`\`text
+version=<DSH 版本> | status=<current|verify> | title=<短标识> | description=<一句话描述与规避方式>
+\`\`\`
+
+- \`status=current\`：问题适用于当前 DSH 版本。
+- \`status=verify\`：记录自更低版本，可能已被新版本修复，需要在当前版本验证。
+
+当用户要求“同步/更新 NOTICE”时，调用 **dsh_docs_notice** 工具：它从 GitHub 规范源读取数据，按本地 DSH 版本过滤（高版本过滤、当前版本保留、低版本标记为 \`verify\`），并写入本项目的 \`dsh_docs/NOTICE\`。不要手工编辑该文件；开发时按 NOTICE 中 \`current\` 的约束执行，并复核 \`verify\` 条目。
+
+发现与 DSH 本身有关、且严重影响使用体验的问题时，可通过 GitHub issue 反馈：<${NOTICE_ISSUE_URL}>，经维护者核实后合入规范源；细节问题不要提交。`;
 
 const OVERVIEW_SKELETON = `# OVERVIEW —— 项目概述
 
@@ -126,8 +167,24 @@ const INDEX_SKELETON = `# INDEX —— 文档索引
 
 <!-- 在此逐条列出：模块名 → 对应细分文档目录（相对 dsh_docs/ 的路径） -->`;
 
+/** NOTICE records DSH-version-scoped issues and constraints outside Markdown. */
+const NOTICE_FILE = 'NOTICE';
+/** Present only in the canonical GitHub source; generated local copies never contain it. */
+const NOTICE_CANONICAL_HEADER = '# 本文件是 DSH 问题的规范源';
+const NOTICE_SEPARATOR = ' | ';
+const NOTICE_STATUSES = new Set(['current', 'verify']);
+const MAX_NOTICE_BYTES = 128 * 1024;
+const MAX_NOTICE_ENTRIES = 200;
+const NOTICE_FETCH_TIMEOUT_MS = 15000;
+
+const NOTICE_SKELETON = `# NOTICE — DeepSeek Harness 问题与约束
+# 本文件由 dsh_docs_notice 根据本地 DSH 版本从规范源生成，请勿手工编辑。
+# 运行 dsh_docs_notice 同步适用于当前 DSH 版本的问题记录。
+# 格式：每行一条，字段用 " | " 分隔，键与值用 "=" 连接。
+# status=current 表示适用于当前版本；status=verify 表示来自更低版本，需要在当前版本验证是否仍存在。`;
+
 const DOCS_DIR_NAME = 'dsh_docs';
-const FIXED_DOC_FILES = ['DSHD.md', 'OVERVIEW.md', 'INDEX.md'];
+const FIXED_DOC_FILES = ['DSHD.md', 'OVERVIEW.md', 'INDEX.md', NOTICE_FILE];
 const REQUIRED_OVERVIEW_SECTIONS = ['概述', '项目结构', '开发规则', '禁止行为'];
 
 /** Bounds keep one validation pass cheap even for an unexpectedly large dsh_docs tree. */
@@ -161,6 +218,246 @@ function displayPath(path) {
 
 function compareText(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/* ------------------------------------------------------------------ *
+ * NOTICE: DSH-version-scoped issue records
+ * ------------------------------------------------------------------ */
+
+const VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+
+/** Parse a semantic version, preserving prerelease identifiers for comparison. */
+function parseVersion(raw) {
+  if (typeof raw !== 'string') return undefined;
+  const text = raw.trim();
+  const match = VERSION_PATTERN.exec(text);
+  if (match === null) return undefined;
+  return {
+    text,
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    prerelease: match[4] === undefined ? [] : match[4].split('.'),
+  };
+}
+
+/** Semver precedence: core numbers, then prerelease identifiers; build metadata is ignored. */
+function compareVersions(left, right) {
+  const a = parseVersion(left);
+  const b = parseVersion(right);
+  if (a === undefined || b === undefined) return undefined;
+  for (const key of ['major', 'minor', 'patch']) {
+    if (a[key] !== b[key]) return a[key] < b[key] ? -1 : 1;
+  }
+  if (a.prerelease.length === 0 && b.prerelease.length === 0) return 0;
+  if (a.prerelease.length === 0) return 1;
+  if (b.prerelease.length === 0) return -1;
+  const length = Math.max(a.prerelease.length, b.prerelease.length);
+  for (let index = 0; index < length; index += 1) {
+    const leftId = a.prerelease[index];
+    const rightId = b.prerelease[index];
+    if (leftId === undefined) return -1;
+    if (rightId === undefined) return 1;
+    const leftNumeric = /^\d+$/.test(leftId);
+    const rightNumeric = /^\d+$/.test(rightId);
+    if (leftNumeric && rightNumeric) {
+      const difference = BigInt(leftId) - BigInt(rightId);
+      if (difference !== 0n) return difference < 0n ? -1 : 1;
+    } else if (leftNumeric !== rightNumeric) {
+      return leftNumeric ? -1 : 1;
+    } else if (leftId !== rightId) {
+      return leftId < rightId ? -1 : 1;
+    }
+  }
+  return 0;
+}
+
+/** Escape one NOTICE value so its separators survive the line format. */
+function escapeNoticeValue(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/\|/g, '\\|')
+    .trim();
+}
+
+function unescapeNoticeValue(value) {
+  let text = '';
+  for (let index = 0; index < value.length; index += 1) {
+    const char = value[index];
+    if (char !== '\\' || index + 1 >= value.length) {
+      text += char;
+      continue;
+    }
+    const next = value[index + 1];
+    index += 1;
+    if (next === 'n') text += '\n';
+    else if (next === '|') text += '|';
+    else if (next === '\\') text += '\\';
+    else text += next;
+  }
+  return text.trim();
+}
+
+/** Split a record line on unescaped pipes; escaped pipes stay inside their value. */
+function splitNoticeLine(line) {
+  const parts = [];
+  let current = '';
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (char === '\\' && index + 1 < line.length) {
+      current += char + line[index + 1];
+      index += 1;
+      continue;
+    }
+    if (char === '|') {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  parts.push(current);
+  return parts;
+}
+
+/** Parse one NOTICE record; returns undefined for a malformed or incomplete line. */
+function parseNoticeRecord(line) {
+  const fields = new Map();
+  for (const part of splitNoticeLine(line)) {
+    const text = part.trim();
+    if (text.length === 0) continue;
+    const equals = text.indexOf('=');
+    if (equals <= 0) return undefined;
+    const key = text.slice(0, equals).trim().toLowerCase();
+    fields.set(key, unescapeNoticeValue(text.slice(equals + 1)));
+  }
+  const version = fields.get('version');
+  const title = fields.get('title');
+  const description = fields.get('description');
+  if (version === undefined || title === undefined || description === undefined) return undefined;
+  if (title.length === 0 || description.length === 0) return undefined;
+  if (parseVersion(version) === undefined) return undefined;
+  const status = fields.get('status');
+  if (status !== undefined && !NOTICE_STATUSES.has(status)) return undefined;
+  return { version, title, description, ...(status === undefined ? {} : { status }) };
+}
+
+/** Parse comments and blank lines away, keeping malformed lines as bounded issues. */
+function parseNoticeText(text) {
+  const entries = [];
+  const issues = [];
+  const lines = text.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index].trim();
+    if (line.length === 0 || line.startsWith('#')) continue;
+    const entry = parseNoticeRecord(line);
+    if (entry === undefined) {
+      issues.push({
+        code: 'NOTICE_LINE_INVALID',
+        line: index + 1,
+        message:
+          'Expected "version=<semver> | title=<id> | description=<text>" with an optional status of current or verify.',
+      });
+      continue;
+    }
+    if (entries.length >= MAX_NOTICE_ENTRIES) {
+      issues.push({
+        code: 'NOTICE_TOO_LARGE',
+        line: index + 1,
+        message: `Stopped after ${MAX_NOTICE_ENTRIES} records; split or trim the NOTICE source.`,
+      });
+      break;
+    }
+    entries.push(entry);
+  }
+  return { entries, issues };
+}
+
+function serializeNoticeEntry(entry) {
+  return [
+    `version=${escapeNoticeValue(entry.version)}`,
+    `status=${escapeNoticeValue(entry.status)}`,
+    `title=${escapeNoticeValue(entry.title)}`,
+    `description=${escapeNoticeValue(entry.description)}`,
+  ].join(NOTICE_SEPARATOR);
+}
+
+function buildNoticeContent({ source, dshVersion, entries }) {
+  const header = [
+    '# NOTICE — DeepSeek Harness 问题与约束',
+    '# 本文件由 dsh_docs_notice 根据本地 DSH 版本从规范源生成，请勿手工编辑。',
+    `# 规范源：${source}`,
+    `# 本地 DSH 版本：${dshVersion}`,
+    '# status=current 表示适用于当前版本；status=verify 表示来自更低版本，需要在当前版本验证是否仍存在。',
+    '# 格式：每行一条，字段用 " | " 分隔，键与值用 "=" 连接。',
+  ];
+  const body = entries.map(serializeNoticeEntry);
+  return `${[...header, ...(body.length === 0 ? [] : ['', ...body])].join('\n')}\n`;
+}
+
+/** Read the version of the running DSH from the profile's install anchor. */
+async function readManifestVersion(ctx, manifestPath, resolveOptions, signal) {
+  try {
+    const target = await ctx.fs.resolve(manifestPath, resolveOptions);
+    const info = await ctx.fs.stat(target, signal);
+    if (info === undefined) return undefined;
+    const text = await ctx.fs.readText(target, signal);
+    const manifest = JSON.parse(text);
+    const version = typeof manifest.version === 'string' ? manifest.version.trim() : '';
+    return parseVersion(version) === undefined ? undefined : version;
+  } catch {
+    return undefined;
+  }
+}
+
+async function detectDshVersion(ctx, resolveOptions, signal) {
+  const candidates = [];
+  const profile = typeof ctx.get === 'function' ? ctx.get('profileContext') : undefined;
+  if (profile !== undefined && typeof profile.installAnchor === 'string') {
+    candidates.push(profile.installAnchor);
+  }
+  const installDir = process.env.DSH_INSTALL_DIR;
+  if (typeof installDir === 'string' && installDir.length > 0) {
+    candidates.push(join(installDir, 'package.json'));
+  }
+  for (const candidate of candidates) {
+    const version = await readManifestVersion(ctx, candidate, resolveOptions, signal);
+    if (version !== undefined) return version;
+  }
+  return undefined;
+}
+
+/** Read the canonical NOTICE from a URL or a local path. */
+async function readNoticeSource(ctx, source, resolveOptions, signal) {
+  if (/^https?:\/\//i.test(source)) {
+    if (typeof fetch !== 'function') {
+      throw new Error('This runtime has no fetch implementation; pass a local file path as the source.');
+    }
+    const timeout = AbortSignal.timeout(NOTICE_FETCH_TIMEOUT_MS);
+    const combined =
+      typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : timeout;
+    let response;
+    try {
+      response = await fetch(source, {
+        signal: combined,
+        headers: { accept: 'text/plain' },
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to read NOTICE source ${source}: ${reason}`);
+    }
+    if (!response.ok) {
+      throw new Error(`NOTICE source returned HTTP ${response.status} ${response.statusText}: ${source}`);
+    }
+    return await response.text();
+  }
+  const target = await ctx.fs.resolve(source, resolveOptions);
+  const info = await ctx.fs.stat(target, signal);
+  if (info === undefined) {
+    throw new Error(`NOTICE source does not exist: ${ctx.fs.processPath(target)}`);
+  }
+  return await ctx.fs.readText(target, signal);
 }
 
 /**
@@ -274,7 +571,7 @@ function buildUpdateWorkOrder({ status, docsDirRel, projectRoot, issues, documen
   if (status === 'not_initialized') {
     return [
       `Create the dsh_docs tree by calling dsh_docs_init with directory "${projectRoot}".`,
-      `Read the project code at ${projectRoot}, then write OVERVIEW.md, INDEX.md, and the module documents from it.`,
+      `Read the project code at ${projectRoot}, then write OVERVIEW.md, INDEX.md, and the module documents from it. dsh_docs_init also creates the NOTICE skeleton.`,
       'Only create or edit files under dsh_docs/; do not change the project code to match the documentation.',
       'Call dsh_docs_update again and resolve every reported structure issue.',
       'Report which documents you created and which parts of the code they describe.',
@@ -292,7 +589,10 @@ function buildUpdateWorkOrder({ status, docsDirRel, projectRoot, issues, documen
     steps.push(`Replace the non-directory ${docsLabel} path with a directory, then call dsh_docs_init to rebuild the tree.`);
   }
   if (codes.has('MISSING_REQUIRED_FILE')) {
-    steps.push(`Create the missing required files under ${docsLabel}/; DSHD.md must be exactly the fixed template.`);
+    steps.push(`Create the missing required files under ${docsLabel}/; DSHD.md must be exactly the fixed template, and dsh_docs_init creates a NOTICE skeleton.`);
+  }
+  if (codes.has('NOTICE_LINE_INVALID') || codes.has('NOTICE_TOO_LARGE')) {
+    steps.push(`Regenerate ${docsLabel}/NOTICE with dsh_docs_notice; it is machine-generated from the canonical GitHub source and must not be hand-edited.`);
   }
   if (codes.has('DSHD_VERSION_MISMATCH') || codes.has('DSHD_CONTENT_DRIFT')) {
     steps.push(`Rewrite ${docsLabel}/DSHD.md from the fixed DSHD template for plugin version ${PLUGIN_VERSION}.`);
@@ -448,6 +748,25 @@ async function inspectDshDocs(ctx, options) {
           `${docsLabel}/DSHD.md`,
           'Content differs from the fixed DSHD.md template; restore the template exactly.',
         );
+      }
+    }
+  }
+
+  // NOTICE is machine-generated, but its records must stay parseable.
+  const noticeFile = fileByRel.get(NOTICE_FILE);
+  if (noticeFile !== undefined) {
+    const noticeLabel = `${docsLabel}/${NOTICE_FILE}`;
+    if (typeof noticeFile.size === 'number' && noticeFile.size > MAX_NOTICE_BYTES) {
+      addIssue('warning', 'DOC_TOO_LARGE', noticeLabel, `Larger than ${MAX_NOTICE_BYTES} bytes; content checks were skipped.`);
+    } else {
+      try {
+        const noticeText = await ctx.fs.readText(noticeFile.target, signal);
+        for (const issue of parseNoticeText(noticeText).issues) {
+          addIssue('warning', issue.code, noticeLabel, `Line ${issue.line}: ${issue.message}`);
+        }
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        addIssue('warning', 'DOC_READ_FAILED', noticeLabel, `Could not read the document: ${reason}`);
       }
     }
   }
@@ -625,6 +944,42 @@ function renderUpdateResult(_args, value) {
   return [{ type: 'text', text: lines.join('\n') }];
 }
 
+function renderNoticeResult(_args, value) {
+  const lines = [
+    `dsh_docs/NOTICE: ${value.root}`,
+    `DSH version: ${value.dshVersion}`,
+    `source: ${value.source}`,
+    `written: ${value.written ? 'yes' : 'no'}`,
+    `records: ${value.counts.total} read, ${value.counts.kept} kept, ${value.counts.filtered} filtered, ${value.counts.invalid} invalid`,
+  ];
+
+  if (value.entries.length > 0) {
+    lines.push(`kept (${value.entries.length}):`);
+    for (const entry of value.entries) {
+      lines.push(`- [${entry.status}] ${entry.version} ${entry.title}: ${entry.description}`);
+    }
+  }
+
+  if (value.filtered.length > 0) {
+    lines.push(`filtered for newer DSH versions (${value.filtered.length}):`);
+    for (const entry of value.filtered) lines.push(`- ${entry.version} ${entry.title}`);
+  }
+
+  if (value.issues.length > 0) {
+    lines.push(`issues (${value.issues.length}):`);
+    for (const issue of value.issues) {
+      const location = issue.line === undefined ? '' : ` (line ${issue.line})`;
+      lines.push(`- ${issue.code}${location}: ${issue.message}`);
+    }
+  }
+
+  if (value.workOrder.length > 0) {
+    lines.push('work order:');
+    value.workOrder.forEach((step, index) => lines.push(`${index + 1}. ${step}`));
+  }
+  return [{ type: 'text', text: lines.join('\n') }];
+}
+
 export function apply(ctx) {
   ctx.systemPrompt.section({
     name: 'deepseek-harness-docs',
@@ -635,7 +990,7 @@ export function apply(ctx) {
   ctx.tools.register({
     name: 'dsh_docs_init',
     description:
-      'Initialize the dsh_docs documentation directory in a project: always writes the fixed DSHD.md (recording the plugin version) and creates OVERVIEW.md and INDEX.md skeletons only when they do not already exist.',
+      'Initialize the dsh_docs documentation directory in a project: always writes the fixed DSHD.md (recording the plugin version) and creates OVERVIEW.md, INDEX.md, and NOTICE skeletons only when they do not already exist.',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -701,6 +1056,7 @@ export function apply(ctx) {
       await writeFile('DSHD.md', DSHD_TEMPLATE, false);
       await writeFile('OVERVIEW.md', OVERVIEW_SKELETON, true);
       await writeFile('INDEX.md', INDEX_SKELETON, true);
+      await writeFile(NOTICE_FILE, NOTICE_SKELETON, true);
 
       const docsDirTarget = await ctx.fs.resolve(docsDirRel, resolveOptions);
       return {
@@ -814,6 +1170,230 @@ export function apply(ctx) {
         projectEntries,
         issues: inspection.issues,
         workOrder: inspection.workOrder,
+      };
+    },
+  });
+
+  ctx.tools.register({
+    name: 'dsh_docs_notice',
+    description:
+      'Synchronize dsh_docs/NOTICE from the canonical GitHub NOTICE for the running DSH version: records for newer versions are filtered out, records for the current version are kept as status=current, and older records are kept as status=verify because a newer DSH may already have fixed them. Writes the local NOTICE only; call it when the user asks to update/sync NOTICE or after a DSH upgrade. Severe DSH problems are reported through the GitHub issues URL in DSHD.md.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        directory: {
+          type: 'string',
+          description:
+            'Optional project root directory that contains dsh_docs/. Relative paths resolve against the session working directory; omit to use the session working directory.',
+        },
+        source: {
+          type: 'string',
+          description:
+            'Canonical NOTICE location: an http(s) URL or a local file path. Defaults to the dsh_docs repository NOTICE on GitHub.',
+        },
+        version: {
+          type: 'string',
+          description:
+            'DSH version to filter against, as an exact semantic version. Defaults to the version of the running DSH installation.',
+        },
+        overwrite: {
+          type: 'boolean',
+          description:
+            'Replace an existing NOTICE even when it looks like the canonical GitHub source. Defaults to false.',
+        },
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          root: { type: 'string' },
+          dshVersion: { type: 'string' },
+          source: { type: 'string' },
+          written: { type: 'boolean' },
+          entries: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                version: { type: 'string' },
+                status: { type: 'string', enum: ['current', 'verify'] },
+                title: { type: 'string' },
+                description: { type: 'string' },
+              },
+              required: ['version', 'status', 'title', 'description'],
+            },
+          },
+          filtered: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                version: { type: 'string' },
+                title: { type: 'string' },
+              },
+              required: ['version', 'title'],
+            },
+          },
+          counts: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              total: { type: 'integer' },
+              kept: { type: 'integer' },
+              filtered: { type: 'integer' },
+              invalid: { type: 'integer' },
+            },
+            required: ['total', 'kept', 'filtered', 'invalid'],
+          },
+          issues: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                code: { type: 'string' },
+                line: { type: 'integer' },
+                message: { type: 'string' },
+              },
+              required: ['code', 'message'],
+            },
+          },
+          workOrder: { type: 'array', items: { type: 'string' } },
+        },
+        required: [
+          'root',
+          'dshVersion',
+          'source',
+          'written',
+          'entries',
+          'filtered',
+          'counts',
+          'issues',
+          'workOrder',
+        ],
+      },
+      render: renderNoticeResult,
+    },
+    async execute(args, exec) {
+      const input = args && typeof args === 'object' ? args : {};
+      const requested =
+        typeof input.directory === 'string' && input.directory.length > 0
+          ? input.directory
+          : undefined;
+      const cwd =
+        exec.agent === undefined
+          ? undefined
+          : await ctx.workingDirectory.ensure(exec.agent, exec.signal);
+      const resolveOptions = {
+        ...(cwd !== undefined ? { cwd } : {}),
+        signal: exec.signal,
+      };
+      const base = requested === undefined ? '.' : requested;
+      const docsDirRel = join(base, DOCS_DIR_NAME);
+
+      const docsDirTarget = await ctx.fs.resolve(docsDirRel, resolveOptions);
+      const docsDirInfo = await ctx.fs.stat(docsDirTarget, exec.signal);
+      if (docsDirInfo === undefined || docsDirInfo.type !== 'directory') {
+        throw new Error(
+          `dsh_docs does not exist at ${ctx.fs.processPath(docsDirTarget)}; call dsh_docs_init first.`,
+        );
+      }
+
+      const requestedVersion =
+        typeof input.version === 'string' && input.version.trim().length > 0
+          ? input.version.trim()
+          : undefined;
+      if (requestedVersion !== undefined && parseVersion(requestedVersion) === undefined) {
+        throw new Error(`Invalid DSH version: ${requestedVersion}`);
+      }
+      const dshVersion =
+        requestedVersion ?? (await detectDshVersion(ctx, resolveOptions, exec.signal));
+      if (dshVersion === undefined) {
+        throw new Error(
+          'Could not determine the running DSH version; pass the version parameter explicitly.',
+        );
+      }
+
+      const source =
+        typeof input.source === 'string' && input.source.trim().length > 0
+          ? input.source.trim()
+          : NOTICE_SOURCE_URL;
+      const sourceText = await readNoticeSource(ctx, source, resolveOptions, exec.signal);
+      if (new TextEncoder().encode(sourceText).length > MAX_NOTICE_BYTES) {
+        throw new Error(`NOTICE source is larger than ${MAX_NOTICE_BYTES} bytes: ${source}`);
+      }
+
+      const parsed = parseNoticeText(sourceText);
+      const entries = [];
+      const filtered = [];
+      for (const entry of parsed.entries) {
+        const order = compareVersions(entry.version, dshVersion);
+        if (order === undefined) continue;
+        if (order > 0) {
+          filtered.push({ version: entry.version, title: entry.title });
+          continue;
+        }
+        entries.push({ ...entry, status: order === 0 ? 'current' : 'verify' });
+      }
+
+      const noticeTarget = await ctx.fs.resolve(join(docsDirRel, NOTICE_FILE), resolveOptions);
+      const existingInfo = await ctx.fs.stat(noticeTarget, exec.signal);
+      if (existingInfo !== undefined && input.overwrite !== true) {
+        const existingText = await ctx.fs.readText(noticeTarget, exec.signal);
+        if (existingText.includes(NOTICE_CANONICAL_HEADER)) {
+          throw new Error(
+            `${displayPath(join(docsDirRel, NOTICE_FILE))} looks like the canonical GitHub source; pass overwrite: true only when replacing the source intentionally.`,
+          );
+        }
+      }
+
+      await ctx.fs.writeText(
+        noticeTarget,
+        buildNoticeContent({ source, dshVersion, entries }),
+        undefined,
+        exec.signal,
+      );
+
+      const verifyCount = entries.filter((entry) => entry.status === 'verify').length;
+      const invalidCount = parsed.issues.filter(
+        (issue) => issue.code === 'NOTICE_LINE_INVALID',
+      ).length;
+      const noticeLabel = displayPath(join(docsDirRel, NOTICE_FILE));
+      const workOrder = [];
+      if (verifyCount > 0) {
+        workOrder.push(
+          `Verify with DSH ${dshVersion} whether the ${verifyCount} record(s) marked status=verify still reproduce; if a newer DSH fixed one, update or remove it in the canonical GitHub NOTICE.`,
+        );
+      }
+      if (invalidCount > 0 || parsed.issues.some((issue) => issue.code === 'NOTICE_TOO_LARGE')) {
+        workOrder.push(
+          'Correct the malformed or excess lines in the canonical GitHub NOTICE; they were not written to the local file.',
+        );
+      }
+      workOrder.push(
+        `Read ${noticeLabel} when developing against DSH ${dshVersion}: treat status=current records as binding constraints and status=verify records as unconfirmed.`,
+      );
+
+      return {
+        root: ctx.fs.processPath(docsDirTarget),
+        dshVersion,
+        source,
+        written: true,
+        entries,
+        filtered,
+        counts: {
+          total: parsed.entries.length,
+          kept: entries.length,
+          filtered: filtered.length,
+          invalid: invalidCount,
+        },
+        issues: parsed.issues,
+        workOrder,
       };
     },
   });

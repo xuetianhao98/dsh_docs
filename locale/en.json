@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DeepSeek Harness Docs",
-    "description": "Creates, validates, and maintains a project-specific dsh_docs directory of Markdown knowledge for DeepSeek Harness."
+    "description": "Creates, validates, and maintains a project-specific dsh_docs knowledge directory for DeepSeek Harness, and syncs version-scoped DSH issue notices (NOTICE)."
   }
 }
