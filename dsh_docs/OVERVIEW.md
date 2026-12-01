@@ -4,7 +4,7 @@
 
 ## 1. 概述
 
-DeepSeek Harness Docs 是一个 DeepSeek Harness（DSH）Host 插件。它在项目中建立并维护 `dsh_docs/` 文档目录，向 DSH 注入文档规范，并提供三个模型可调用的工具：
+DeepSeek Harness Docs 是一个 DeepSeek Harness（DSH）Host 插件。它在项目中建立并维护 `dsh_docs/` 文档目录，向 DSH 注入文档规范与面向 Agent 的写代码的哲学指引，并提供三个模型可调用的工具：
 
 - **`dsh_docs_init`**：生成 `dsh_docs/` 骨架。始终写入固定的 `DSHD.md`（记录插件版本），仅在缺失时创建 `OVERVIEW.md`、`INDEX.md`、`NOTICE` 占位文件。
 - **`dsh_docs_update`**：用户手动触发文档校验与更新。工具只读地检查固定文件、DSHD.md 版本与内容、OVERVIEW.md 四段结构、INDEX.md 模块覆盖与链接、各文档相对链接，以及 NOTICE 记录格式，返回文档清单、结构问题和更新工作单；随后由 agent 以代码为唯一事实来源修正文档。
@@ -18,7 +18,7 @@ DeepSeek Harness Docs 是一个 DeepSeek Harness（DSH）Host 插件。它在项
 
 ```text
 deepseek-harness-docs/
-├── index.js                 # 插件唯一实现：规范注入 + 三个工具 + 校验/版本转换逻辑
+├── index.js                 # 插件唯一实现：规范/哲学指引注入 + 三个工具 + 校验/版本转换逻辑
 ├── package.json             # 包清单：版本、exports、dsh.bundle.patch、test 脚本
 ├── cordis.patch.yml         # Loader 补丁：插入 deepseek-harness-docs 插件行
 ├── locale/
@@ -30,7 +30,7 @@ deepseek-harness-docs/
 │   └── tools.test.mjs        # 基于假 fs 的三个工具自动化测试
 ├── .gitignore                # 忽略 node_modules、日志等
 └── dsh_docs/                 # 本项目的 DSH 文档
-    ├── DSHD.md               # 固定说明文档（与具体项目无关）
+    ├── DSHD.md               # 固定说明文档（与具体项目无关，含写代码的哲学指引）
     ├── OVERVIEW.md           # 本文件
     ├── INDEX.md              # 模块索引
     ├── NOTICE                # DSH 问题的规范源（非 Markdown，每个问题一行）
@@ -46,7 +46,7 @@ deepseek-harness-docs/
 ## 3. 开发规则
 
 - **语言与模块**：Node.js ESM（`"type": "module"`），使用 `import`/`export`；不引入构建器、打包器或运行时依赖。
-- **版本管理**：遵循语义化版本。新增或修改工具行为时同时更新 `index.js` 的 `PLUGIN_VERSION`、`package.json` 的 `version` 与 `README.md` 的版本说明；`DSHD.md` 中的版本由模板插值自动生成。
+- **版本管理**：遵循语义化版本。新增或修改工具行为、固定模板或注入规范时，同时更新 `index.js` 的 `PLUGIN_VERSION`、`package.json` 的 `version` 与 `README.md` 的版本说明；`DSHD.md` 中的版本与内容由模板插值自动生成。
 - **工具定义**：工具名保持稳定；`parameters` 与 `output.schema` 必须落在 DSH 支持的 JSON Schema 子集内（标量 `type`、`enum`、对象属性、数组 `items` 等）。`output.render` 必须是只依赖入参与返回值的纯函数，输出简洁、有界。
 - **文件访问**：插件运行时代码必须通过 `ctx.fs.resolve`/`stat`/`readText`/`listDir`/`writeText` 访问文件，并传递 `exec.signal`；路径用 `node:path` 拼接，模型可见路径统一用 `/` 展示。不得在运行时直接使用 `node:fs`。
 - **网络访问**：只有 `dsh_docs_notice` 允许访问网络，且只能通过全局 `fetch` 读取 NOTICE 规范源，必须带超时与 `exec.signal`；网络失败时不得覆盖已有 NOTICE。`source` 参数可指向本地文件，测试与离线场景不得访问网络。

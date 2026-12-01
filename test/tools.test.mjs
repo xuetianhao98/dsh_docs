@@ -113,7 +113,8 @@ test('dsh_docs_init creates the fixed DSHD.md and skeleton files once', async ()
     'dsh_docs/OVERVIEW.md',
   ]);
   assert.deepEqual(first.skipped, []);
-  assert.match(await read(join(directory, 'dsh_docs/DSHD.md')), /插件版本：1\.2\.0/);
+  assert.match(await read(join(directory, 'dsh_docs/DSHD.md')), /插件版本：1\.2\.1/);
+  assert.match(await read(join(directory, 'dsh_docs/DSHD.md')), /Too simple to be wrong/);
   assert.match(await read(join(directory, 'dsh_docs/NOTICE')), /本文件由 dsh_docs_notice/);
 
   const second = await invoke(init);

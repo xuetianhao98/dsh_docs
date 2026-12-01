@@ -24,7 +24,7 @@ node --test
 
 | 用例 | 断言重点 |
 | --- | --- |
-| 初始化 | 首次创建四个固定文件（含 NOTICE）；DSHD.md 含当前版本 `1.2.0`；NOTICE 含生成说明；第二次只重写 DSHD.md，跳过其余固定文件 |
+| 初始化 | 首次创建四个固定文件（含 NOTICE）；DSHD.md 含当前版本 `1.2.1` 与“Too simple to be wrong”哲学指引；NOTICE 含生成说明；第二次只重写 DSHD.md，跳过其余固定文件 |
 | 未初始化 | `status: "not_initialized"`、`MISSING_DSH_DOCS`、工作单提示调用 `dsh_docs_init` |
 | 结构问题 | DSHD 版本不一致、OVERVIEW 占位与缺段、INDEX 占位与缺模块条目、相对链接失效、`documents` 包含模块文档 |
 | DSHD 内容漂移 | 版本号正确但模板内容被改动时返回 `DSHD_CONTENT_DRIFT`，不误报版本不一致 |
@@ -115,5 +115,5 @@ node -e "import('./index.js').then(m => console.log(Object.keys(m)))"
 - `npm test`：12 个用例全部通过。
 - `node --check index.js`：通过。
 - 本仓库 `dsh_docs/`：已通过 `dsh_docs_update` 的结构校验。
-- 已在本地 profile 安装 1.2.0 并手工验证 `dsh_docs_notice`：自动检测到 DSH `0.2.2-rc.5`，从 GitHub 规范源读到 1 条记录并写入 `status=current`；传入 `version=0.2.2-rc.4` 时该记录被过滤，传入 `version=0.2.3` 时标记为 `verify`。
+- 已在本地 profile 安装 1.2.1 并手工验证 `dsh_docs_notice`：自动检测到 DSH `0.2.2-rc.5`，从 GitHub 规范源读到 1 条记录并写入 `status=current`；传入 `version=0.2.2-rc.4` 时该记录被过滤，传入 `version=0.2.3` 时标记为 `verify`。
 - 未在自动化测试中安装或修改真实 DSH profile；bundle 的实际安装需通过 `plugin_manager install_bundle` 单独完成。

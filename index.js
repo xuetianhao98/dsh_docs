@@ -2,7 +2,7 @@
  * DeepSeek Harness Docs
  *
  * 在项目中创建并维护专属的 dsh_docs 文档目录，向 DeepSeek Harness（DSH）
- * 注入该文档规范，并提供 dsh_docs_init、dsh_docs_update 与 dsh_docs_notice 三个工具：
+ * 注入该文档规范与写代码的哲学指引，并提供 dsh_docs_init、dsh_docs_update 与 dsh_docs_notice 三个工具：
  * - dsh_docs_init：一键生成文档骨架。
  * - dsh_docs_update：校验文档结构并生成更新工作单，由 DSH 以代码为准修正文档。
  * - dsh_docs_notice：按本地 DSH 版本转换 GitHub 上的 NOTICE 问题记录。
@@ -10,7 +10,7 @@
 
 import { dirname, join, normalize } from 'node:path';
 
-const PLUGIN_VERSION = '1.2.0';
+const PLUGIN_VERSION = '1.2.1';
 
 /** Canonical NOTICE data and the feedback channel recorded in the fixed documents. */
 const NOTICE_SOURCE_URL =
@@ -61,6 +61,17 @@ const DSHD_TEMPLATE = `# DSHD — DeepSeek Harness Docs
 
 DSH 在收到任务后，应先从 dsh_docs 文档着手（概述 → 索引 → NOTICE → 细分文档），而不是直接阅读代码。这能显著减少理解成本与出错概率。
 
+## 写代码的哲学指引
+
+本节为 Agent 写代码提供与具体语言、框架和编码规范无关的概念性指引。
+
+**默认建议：使用最简单的架构，写“Too simple to be wrong”的代码。**
+
+- **使用最简单的架构**：优先选择能解决当前问题的最简单方案，而不是为假想的未来预留复杂度；每增加一层抽象、一个依赖或一项配置，都应说明它当下解决了什么问题。
+- **写“Too simple to be wrong”的代码**：让结构直白、数据流显式、错误路径可见、行为可预测；减少隐式状态与聪明技巧，使代码简单到“想写错都难”，并容易被读懂、验证和替换。
+- **简单不等于草率**：必要的边界处理、错误处理与验证不能省略；简单是对问题本质的准确把握，而不是偷懒或省略。
+- **隔离不可避免的复杂度**：当复杂度确实无法避免时，把它限制在最小范围，让其余部分继续保持简单。
+
 ## DSH 问题与约束（NOTICE）
 
 **NOTICE** 与 DSHD.md、OVERVIEW.md、INDEX.md 同级，记录与 DeepSeek Harness（DSH）本身相关、且会严重影响使用体验的问题与约束（例如 DSH 无法启动、无法正常工作）。它不使用 Markdown：由 **dsh_docs_notice** 工具根据本地 DSH 版本，从 GitHub 规范源生成到 **dsh_docs/NOTICE**；不要手工编辑。
@@ -97,9 +108,9 @@ version=<DSH 版本> | status=<current|verify> | title=<短标识> | description
 - 项目存在多级目录时，允许建立对等的多级文档目录。
 - 划分文档的核心要素是项目的模块与代码逻辑，而非死板地建立代码文件到文档文件的一一映射。`;
 
-const METHODOLOGY = `# DeepSeek Harness Docs —— 项目文档规范
+const METHODOLOGY = `# DeepSeek Harness Docs —— 项目文档规范与写代码的哲学指引
 
-你已启用 "DeepSeek Harness Docs" 插件（版本 ${PLUGIN_VERSION}）。在为本项目开发、维护代码时，你必须遵循下面的文档规范：在项目根目录创建并维护一个名为 **dsh_docs** 的文档目录，并在项目进展中持续保持其与代码一致。
+你已启用 "DeepSeek Harness Docs" 插件（版本 ${PLUGIN_VERSION}）。在为本项目开发、维护代码时，你必须遵循下面的文档规范：在项目根目录创建并维护一个名为 **dsh_docs** 的文档目录，并在项目进展中持续保持其与代码一致。写代码时，你还应参考其中的写代码的哲学指引。
 
 ## 一、dsh_docs 目录的固定结构
 

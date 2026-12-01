@@ -19,9 +19,9 @@ export const inject = ['tools', 'fs', 'workingDirectory', 'systemPrompt'];
 
 | 名称 | 值/作用 |
 | --- | --- |
-| `PLUGIN_VERSION` | `1.2.0`；同时写入 `DSHD_TEMPLATE` 和 `METHODOLOGY` |
-| `DSHD_TEMPLATE` | `DSHD.md` 的固定模板；`dsh_docs_init` 原样写入，`dsh_docs_update` 据此校验 |
-| `METHODOLOGY` | 注入系统提示词的文档规范，内嵌固定模板与 NOTICE 规范 |
+| `PLUGIN_VERSION` | `1.2.1`；同时写入 `DSHD_TEMPLATE` 和 `METHODOLOGY` |
+| `DSHD_TEMPLATE` | `DSHD.md` 的固定模板（含“写代码的哲学指引”章节）；`dsh_docs_init` 原样写入，`dsh_docs_update` 据此校验 |
+| `METHODOLOGY` | 注入系统提示词的文档规范与写代码的哲学指引，内嵌固定模板与 NOTICE 规范 |
 | `OVERVIEW_SKELETON` / `INDEX_SKELETON` | `dsh_docs_init` 的占位内容 |
 | `NOTICE_SKELETON` | `dsh_docs_init` 创建的 NOTICE 骨架 |
 | `NOTICE_FILE` | `'NOTICE'` |

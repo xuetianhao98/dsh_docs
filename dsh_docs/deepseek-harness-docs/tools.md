@@ -13,7 +13,7 @@
 ### 行为
 
 1. 解析项目根目录下的 `dsh_docs/`。
-2. **无条件**写入 `dsh_docs/DSHD.md`，内容为 `DSHD_TEMPLATE`，其中版本号为当前 `PLUGIN_VERSION`。
+2. **无条件**写入 `dsh_docs/DSHD.md`，内容为 `DSHD_TEMPLATE`（含写代码的哲学指引章节），其中版本号为当前 `PLUGIN_VERSION`。
 3. 仅在文件不存在时创建 `dsh_docs/OVERVIEW.md`（四段骨架）、`dsh_docs/INDEX.md`（索引占位）与 `dsh_docs/NOTICE`（生成物骨架）；已存在则跳过，不覆盖用户内容。
 4. 通过 `ctx.fs.writeText` 写文件；仅新建文件在写入前用 `ctx.fs.stat` 检查存在性；写操作传递 `exec.signal`。
 

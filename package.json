@@ -1,7 +1,7 @@
 {
   "name": "@local/deepseek-harness-docs",
-  "version": "1.2.0",
-  "description": "Creates, validates, and maintains a project-specific dsh_docs directory of knowledge for DeepSeek Harness, and syncs version-scoped DSH issue notices (NOTICE).",
+  "version": "1.2.1",
+  "description": "Creates, validates, and maintains a project-specific dsh_docs directory of knowledge for DeepSeek Harness, injects documentation rules plus philosophy guidance for Agent-written code, and syncs version-scoped DSH issue notices (NOTICE).",
   "private": true,
   "type": "module",
   "exports": {

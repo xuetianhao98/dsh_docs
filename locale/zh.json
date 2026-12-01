@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DeepSeek Harness Docs",
-    "description": "在项目中创建、校验并维护专属的 dsh_docs 文档目录，并按本地 DSH 版本同步 DSH 问题记录（NOTICE）。"
+    "description": "在项目中创建、校验并维护专属的 dsh_docs 文档目录，注入文档规范与 Agent 写代码的哲学指引，并按本地 DSH 版本同步 DSH 问题记录（NOTICE）。"
   }
 }
